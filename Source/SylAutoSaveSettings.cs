@@ -27,6 +27,9 @@ public class SylAutoSaveSettings : EverestModuleSettings {
     
     [SettingSubText(description: "syl_autosave_desc_showQuicksave")]
     public bool ShowQuicksaveButton { get; set; } = true;
+
+    [SettingSubText(description: "syl_autosave_desc_respawnAvoidGameplay")]
+    public bool AvoidRespawnSaveDuringGameplay { get; set; } = true;
     
     public ButtonBinding SaveProgressBind { get; set; }
 }

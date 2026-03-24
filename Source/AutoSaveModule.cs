@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Diagnostics;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Monocle;
@@ -105,6 +106,8 @@ public class AutoSaveModule : EverestModule {
     }
 
     public static void TrySave(Level level, float delay = 0.5f, bool ignoreMin = false) {
+        //Log(LogLevel.Verbose, "Gerneal", $" Trying to save data from \n{new StackTrace(true)}");
+        
         if (!ignoreMin && LastSaveTime != null && DateTime.UtcNow - LastSaveTime < TimeSpan.FromSeconds(Settings.MinimumTime)) {
             Log(LogLevel.Debug, "Save", "Can't save yet because we are on cooldown");
             TryToSave = true;
@@ -208,11 +211,13 @@ public class AutoSaveModule : EverestModule {
         // respawn autosave
         Vector2? respawn = level.Session.RespawnPoint;
         if (respawn != LastRespawn) {
-            Log(LogLevel.Debug, "Update", "Respawn point changed!");
+            Log(LogLevel.Debug, "Update", $"Respawn point changed! ({LastRespawn?.X}, {LastRespawn?.Y}) -> ({respawn?.X}, {respawn?.Y})");
 
             if (Settings.SaveOnSpawnUpdate) {
-                Log(LogLevel.Debug, "Update", "Saving after spawn update");
-                TrySave(level);
+                Log(LogLevel.Debug, "Update", $"Saving after spawn update {Settings.AvoidRespawnSaveDuringGameplay}");
+                if (Settings.AvoidRespawnSaveDuringGameplay) TryToSave = true;
+                else TrySave(level);
+
             }
         }
 
@@ -233,11 +238,16 @@ public class AutoSaveModule : EverestModule {
         DidTransition = true;
     }
     private static void _eventLoadLevel(Level level, Player.IntroTypes playerIntro, bool isFromLoader) {
-        SaveEntity = null;
-        SaveCoroutine = null;
+        // SaveEntity = null;
+        // SaveCoroutine = null;
+
+        if (SaveEntity != null && SaveCoroutine != null && !SaveCoroutine.ended) {
+            level.Add(SaveEntity);
+        }
         
-        if (!TryToSave && !(Settings.SaveOnRoomLoad && DidTransition && !isFromLoader)) return;
-        
+       // if (!(Settings.SaveOnRoomLoad || TryToSave) || !(DidTransition && !isFromLoader)) return;
+       if (!((TryToSave || Settings.SaveOnRoomLoad) && DidTransition && !isFromLoader)) return;
+       
         DidTransition = false;
         Log(LogLevel.Debug, "Level_Load", "Saving on room transition");
         TrySave(level, .25f);
@@ -245,14 +255,18 @@ public class AutoSaveModule : EverestModule {
     
     // autosave on respawn
     private static void _eventOnPlayerDie(Player self) {
-        if (!Settings.SaveOnRespawn) return;
+        //if (!Settings.SaveOnRespawn) return;
 
         DidDie = true;
     }
     private static void _eventOnPlayerSpawn(Player self) {
-        if (!TryToSave && !(DidDie && Settings.SaveOnRespawn)) return;
-
+        //if (!DidDie || !(TryToSave || Settings.SaveOnRespawn)) return;
+        Log(LogLevel.Debug, "Player_SPAWN", $"checking thing {DidDie} && ({TryToSave} || {Settings.SaveOnRespawn})");
+        bool lastDidDie = DidDie;
         DidDie = false;
+        
+        if (!(lastDidDie && (TryToSave || Settings.SaveOnRespawn))) return;
+        
         Log(LogLevel.Debug, "Player_Spawn", "Autosaving on respawn");
         TrySave(self.level);
     }
