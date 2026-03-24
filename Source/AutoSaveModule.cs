@@ -152,7 +152,7 @@ public class AutoSaveModule : EverestModule {
             }
             
             // controllers (untested)
-            foreach (var gamePadData in MInput.GamePads) {
+            foreach (MInput.GamePadData gamePadData in MInput.GamePads) {
                 if (gamePadData.Attached && (userActive = gamePadData.HadInputThisFrame)) {
                     goto afterActiveCheck;
                 }
@@ -181,8 +181,8 @@ public class AutoSaveModule : EverestModule {
         }
 
         // input saving
-        if (Settings.SaveProgress.Pressed) {
-            Settings.SaveProgress.ConsumePress();
+        if (Settings.SaveProgressBind.Pressed) {
+            Settings.SaveProgressBind.ConsumePress();
             Log(LogLevel.Debug, "Update", "Save button pressed!!!!!!");
             
             TrySave(level, 0f, true);
@@ -266,15 +266,15 @@ public class AutoSaveModule : EverestModule {
     
     // add menu save or whatever button
     private static void _eventOnCreatePauseMenuButtons(Level level, TextMenu menu, bool minimal) {
-        Log(LogLevel.Debug, "Create_PauseButtons", "creating paws buttons");
-
+        if (!Settings.ShowQuicksaveButton) return;
+            
         int pos = -1;
-        String check = Dialog.Clean("menu_pause_savequit");
+        string check = Dialog.Clean("menu_pause_savequit");
 
         Log(LogLevel.Debug, "Create_Paws", "Checking for: " + check);
         
         for (int i = 0; i < menu.Items.Count; i++) {
-            var menuItem = menu.Items[i];
+            TextMenu.Item menuItem = menu.Items[i];
             
             if (menuItem is not TextMenu.Button button || button.Label != check) continue;
                 
@@ -284,7 +284,7 @@ public class AutoSaveModule : EverestModule {
         
         Log(LogLevel.Debug, "Create_Paws", "Found position: " + pos);
 
-        String dialog = Random.Shared.Next(512) == 0
+        string dialog = Random.Shared.Next(512) == 0
             ? "syl_autosave_save_or_whatever_egg"
             : "syl_autosave_save_or_whatever";
         

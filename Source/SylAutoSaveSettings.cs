@@ -25,5 +25,8 @@ public class SylAutoSaveSettings : EverestModuleSettings {
     [SettingSubText(description: "syl_autosave_desc_mintime")]
     public int MinimumTime { get; set; } = 24;
     
-    public ButtonBinding SaveProgress { get; set; }
+    [SettingSubText(description: "syl_autosave_desc_showQuicksave")]
+    public bool ShowQuicksaveButton { get; set; } = false;
+    
+    public ButtonBinding SaveProgressBind { get; set; }
 }

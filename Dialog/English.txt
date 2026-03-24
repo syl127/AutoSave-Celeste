@@ -1,10 +1,11 @@
 SYL_AUTOSAVE_SAVE_OR_WHATEVER=Quick Save
 SYL_AUTOSAVE_SAVE_OR_WHATEVER_EGG=Save or whatever
 
-SYL_AUTOSAVE_DESC_SAVEEVERY=Autosave every 10xN seconds
+SYL_AUTOSAVE_DESC_SAVEEVERY=Autosave every 10*N seconds
 SYL_AUTOSAVE_DESC_AVOIDGAMEPLAY=Wait until a respawn/inactivity/room transition before autosaving
 SYL_AUTOSAVE_DESC_SAVESETTINGS=Should Autosave ingame settings instead of only data (off may make saving faster)
 SYL_AUTOSAVE_DESC_MINTIME=Minimum amount of time in seconds between saves
+SYL_AUTOSAVE_DESC_SHOWQUICKSAVE=Show the quick save button in pause menu
 
 SYL_AUTOSAVE_SUBHEADER_AUTOSAVE=// Auto Saving
 SYL_AUTOSAVE_SUBHEADER_OTHER=// Other
