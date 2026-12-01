@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections;
-using System.Diagnostics;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Monocle;
@@ -36,7 +35,7 @@ public class AutoSaveModule : EverestModule {
         private set;
     }
 
-    public static void Log(LogLevel level, String tag, String msg) {
+    public static void Log(LogLevel level, string tag, string msg) {
         Logger.Log(level, nameof(AutoSaveModule) + "/" + tag, msg);
     }
     
@@ -78,6 +77,18 @@ public class AutoSaveModule : EverestModule {
         Everest.Events.Level.OnCreatePauseMenuButtons -= _eventOnCreatePauseMenuButtons;
         Everest.Events.Level.OnPause -= _eventOnPause;
     }
+
+    public static Strawberry GetGoldenBerry(Level level) {
+        var plr = level.Tracker.GetEntity<Player>();
+        
+        foreach (Follower follower in plr.Leader.Followers) {
+            if (follower.Entity is not Strawberry strawb) continue;
+            
+            if (strawb.Golden && !strawb.Winged) return strawb;
+        }
+
+        return null;
+    }
     
     private static IEnumerator SaveProgress(Level level, Entity entity, float delay) {
         Log(LogLevel.Debug, "Main", "start saving!");
@@ -108,10 +119,16 @@ public class AutoSaveModule : EverestModule {
     public static void TrySave(Level level, float delay = 0.5f, bool ignoreMin = false) {
         //Log(LogLevel.Verbose, "Gerneal", $" Trying to save data from \n{new StackTrace(true)}");
         
+        // check for cooldown
         if (!ignoreMin && LastSaveTime != null && DateTime.UtcNow - LastSaveTime < TimeSpan.FromSeconds(Settings.MinimumTime)) {
             Log(LogLevel.Debug, "Save", "Can't save yet because we are on cooldown");
             TryToSave = true;
             UserIdleTimer -= 1d; // if user is afk, don't spam this check every frame or whatever
+            return;
+        }
+        
+        // check for golden (NOTE: check ignoreMin)
+        if (Settings.DontSaveWithGolden && GetGoldenBerry(level) != null) {
             return;
         }
         
@@ -129,6 +146,10 @@ public class AutoSaveModule : EverestModule {
         SaveEntity.Add(SaveCoroutine = new Coroutine(SaveProgress(level, SaveEntity, delay)));
     }
 
+    public static void DoSave() {
+        
+    }
+
     private static void _eventAfterLevelUpdate(Level level) {
         // no idea what i'm doing at all btw this is my first time using C#
         if (!TryToSave) {
@@ -139,17 +160,20 @@ public class AutoSaveModule : EverestModule {
         bool userActive = false;
         {
             // keyboard
-            if (userActive = MInput.Keyboard.HasAnyInput()) {
+            if (MInput.Keyboard.HasAnyInput()) {
+                userActive = true;
                 goto afterActiveCheck;
             }
-            
+
             // mouse
             MouseState mouseState = MInput.Mouse.CurrentState;
-            if (mouseState.LeftButton == ButtonState.Pressed
-            || mouseState.RightButton == ButtonState.Pressed
-            || mouseState.MiddleButton == ButtonState.Pressed
-            || mouseState.XButton1 == ButtonState.Pressed
-            || mouseState.XButton2 == ButtonState.Pressed) {
+            bool isMouseInputDown = mouseState.LeftButton == ButtonState.Pressed
+                             || mouseState.RightButton == ButtonState.Pressed
+                             || mouseState.MiddleButton == ButtonState.Pressed
+                             || mouseState.XButton1 == ButtonState.Pressed
+                             || mouseState.XButton2 == ButtonState.Pressed;
+            
+            if (isMouseInputDown) {
                 userActive = true;
                 goto afterActiveCheck;
             }
@@ -161,14 +185,13 @@ public class AutoSaveModule : EverestModule {
                 }
             }
         }
-
-
+        
         afterActiveCheck:
         if (userActive) {
             UserIdleTimer = 0d;
         }
         else {
-            double idleTime = 30d;
+            const double idleTime = 30d;
             bool prevIdle = UserIdleTimer > idleTime;
             
             UserIdleTimer += Engine.RawDeltaTime;
@@ -241,13 +264,12 @@ public class AutoSaveModule : EverestModule {
         // SaveEntity = null;
         // SaveCoroutine = null;
 
-        if (SaveEntity != null && SaveCoroutine != null && !SaveCoroutine.ended) {
+        if (SaveEntity != null && SaveCoroutine is { ended: false }) {
             level.Add(SaveEntity);
         }
-        
-       // if (!(Settings.SaveOnRoomLoad || TryToSave) || !(DidTransition && !isFromLoader)) return;
-       if (!((TryToSave || Settings.SaveOnRoomLoad) && DidTransition && !isFromLoader)) return;
-       
+
+        if (!((TryToSave || Settings.SaveOnRoomLoad) && DidTransition && !isFromLoader)) return;
+
         DidTransition = false;
         Log(LogLevel.Debug, "Level_Load", "Saving on room transition");
         TrySave(level, .25f);
