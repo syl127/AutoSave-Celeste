@@ -128,7 +128,7 @@ public class AutoSaveModule : EverestModule {
         }
         
         // check for golden (NOTE: check ignoreMin)
-        if (Settings.DontSaveWithGolden && GetGoldenBerry(level) != null) {
+        if (!ignoreMin && Settings.DontSaveWithGolden && GetGoldenBerry(level) != null) {
             return;
         }
         
