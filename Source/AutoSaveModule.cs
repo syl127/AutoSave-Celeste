@@ -79,7 +79,9 @@ public class AutoSaveModule : EverestModule {
     }
 
     public static Strawberry GetGoldenBerry(Level level) {
-        var plr = level.Tracker.GetEntity<Player>();
+        var plr = level?.Tracker?.GetEntity<Player>();
+        
+        if (plr?.Leader?.Followers == null) return null;
         
         foreach (Follower follower in plr.Leader.Followers) {
             if (follower.Entity is not Strawberry strawb) continue;
